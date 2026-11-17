@@ -17,3 +17,13 @@ swift run --package-path CleanPaste CleanPasteTargetSmoke
 swift run --package-path CleanPaste CleanPasteShortcutQA
 ./script/build_and_run.sh --verify
 ```
+
+## Landing Page
+
+The static product landing page lives in [`site/`](site/). Preview it locally:
+
+```bash
+python3 -m http.server 4173 --directory site
+```
+
+Open `http://127.0.0.1:4173`.

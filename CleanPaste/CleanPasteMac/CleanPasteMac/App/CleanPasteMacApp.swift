@@ -27,8 +27,10 @@ struct CleanPasteMacApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        AppServices.shared.startClipboardMonitoring()
-        AppServices.shared.startTargetAdaptation()
-        AppServices.shared.startHotkey()
+        AppServices.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        AppServices.shared.stop()
     }
 }

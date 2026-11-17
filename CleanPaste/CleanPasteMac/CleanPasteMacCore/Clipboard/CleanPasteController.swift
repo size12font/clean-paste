@@ -18,6 +18,12 @@ public enum CleanPasteActionResult: Equatable, Sendable {
     }
 }
 
+enum TargetClipboardPreparationResult: Equatable, Sendable {
+    case prepared
+    case noCanonicalPaste
+    case failed
+}
+
 @MainActor
 public final class CleanPasteController: ObservableObject {
     private let reader: PasteboardReading
@@ -47,23 +53,40 @@ public final class CleanPasteController: ObservableObject {
 
     @discardableResult
     public func cleanClipboardNow() -> CleanPasteActionResult {
-        clean(snapshot: reader.snapshot(), reportFailure: true)
+        clean(
+            snapshot: reader.snapshot(),
+            reportFailure: true,
+            listMode: targetDetector.currentListOutputMode()
+        )
     }
 
     @discardableResult
     public func cleanAutomatically(_ snapshot: PasteboardSnapshot) -> CleanPasteActionResult {
-        clean(snapshot: snapshot, reportFailure: false)
+        clean(
+            snapshot: snapshot,
+            reportFailure: false,
+            listMode: targetDetector.currentListOutputMode()
+        )
+    }
+
+    @discardableResult
+    func cleanAutomatically(
+        _ snapshot: PasteboardSnapshot,
+        listMode: ListOutputMode
+    ) -> CleanPasteActionResult {
+        clean(snapshot: snapshot, reportFailure: false, listMode: listMode)
     }
 
     private func clean(
         snapshot: PasteboardSnapshot,
-        reportFailure: Bool
+        reportFailure: Bool,
+        listMode: ListOutputMode
     ) -> CleanPasteActionResult {
         do {
             let result = try CleanPasteTransform.clean(snapshot.content)
             try writer.write(
                 result.previewText,
-                listMode: targetDetector.currentListOutputMode()
+                listMode: listMode
             )
             previewModel.apply(.cleaned, canonicalPaste: result)
             return .cleaned(result.previewText)
@@ -77,18 +100,26 @@ public final class CleanPasteController: ObservableObject {
     }
 
     @discardableResult
-    public func prepareClipboardForCurrentTarget() -> Bool {
-        guard let canonicalPaste = previewModel.canonicalPaste else { return false }
+    func prepareClipboard(for listMode: ListOutputMode) -> TargetClipboardPreparationResult {
+        guard let canonicalPaste = previewModel.canonicalPaste else {
+            return .noCanonicalPaste
+        }
 
         do {
             try writer.write(
                 canonicalPaste.previewText,
-                listMode: targetDetector.currentListOutputMode()
+                listMode: listMode
             )
-            return true
+            if case .failed = previewModel.status {
+                previewModel.apply(.cleaned, canonicalPaste: canonicalPaste)
+            }
+            return .prepared
         } catch {
-            previewModel.apply(.failed(error.localizedDescription), canonicalPaste: nil)
-            return false
+            let message = error.localizedDescription
+            if previewModel.status != .failed(message) {
+                previewModel.apply(.failed(message), canonicalPaste: nil)
+            }
+            return .failed
         }
     }
 

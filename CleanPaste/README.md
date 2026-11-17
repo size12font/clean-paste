@@ -2,11 +2,10 @@
 
 CleanPaste is a local macOS menu-bar utility for paste-stable clean content.
 
-It selects a recoverable clipboard representation, normalizes structure, shows
-the canonical preview, clears source formatting, and writes a plain-text
-fallback. When numbered or bulleted lists are present, it also writes minimal
-semantic HTML so rich editors create actual lists. Bold, colors, fonts, and
-other source styling remain removed.
+It selects a recoverable clipboard representation, normalizes structure, shows the canonical preview, clears source formatting, and writes a plain-text fallback.
+When numbered or bulleted lists are present, it also writes minimal semantic HTML so rich editors create actual lists.
+Tables keep separate rows and tab-separated cells, with a preformatted block for supported rich editors such as Slack.
+Bold, colors, fonts, and other source styling remain removed.
 
 ## Use
 

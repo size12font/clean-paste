@@ -71,6 +71,49 @@ final class PasteboardWriterTests: XCTestCase {
         XCTAssertNil(pasteboard.string(forType: .html))
     }
 
+    func testWriterPreservesTableSpacingInPreformattedHTML() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("CleanPasteTests.\(UUID().uuidString)"))
+        let table = "Name\tPrompted\tAccepted\nA & B\t1,200\t456\nC < D\t200\t112"
+
+        try CleanPasteboardWriter(pasteboard: pasteboard).write("Report\n\n" + table)
+
+        XCTAssertEqual(pasteboard.string(forType: .string), "Report\n\n" + table)
+        let html = try XCTUnwrap(pasteboard.string(forType: .html))
+        XCTAssertTrue(html.contains("<pre>Name\tPrompted\tAccepted\nA &amp; B\t1,200\t456\nC &lt; D\t200\t112</pre>"))
+        XCTAssertFalse(html.contains("<table"))
+    }
+
+    func testWriterKeepsTableAndFollowingListInSeparateBlocks() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("CleanPasteTests.\(UUID().uuidString)"))
+        let text = "Name\tRate\nExample\t38.0%\n- First caveat\n- Second caveat"
+
+        try CleanPasteboardWriter(pasteboard: pasteboard).write(text)
+
+        XCTAssertEqual(pasteboard.string(forType: .string), text)
+        let html = try XCTUnwrap(pasteboard.string(forType: .html))
+        XCTAssertTrue(html.contains("<pre>Name\tRate\nExample\t38.0%</pre><ul><li>First caveat</li>"))
+        XCTAssertTrue(html.contains("<li>Second caveat</li>"))
+    }
+
+    func testWriterDoesNotTreatTabIndentedCodeAsATable() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("CleanPasteTests.\(UUID().uuidString)"))
+        let text = "if ready {\n\tprepare()\n\trun()\n}"
+
+        try CleanPasteboardWriter(pasteboard: pasteboard).write(text)
+
+        XCTAssertEqual(pasteboard.string(forType: .string), text)
+        XCTAssertNil(pasteboard.string(forType: .html))
+    }
+
+    func testWriterDoesNotAbsorbNumberedTableRowsIntoPrecedingList() throws {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("CleanPasteTests.\(UUID().uuidString)"))
+
+        try CleanPasteboardWriter(pasteboard: pasteboard).write("1. Summary\n1.\tAlpha\n2.\tBeta")
+
+        let html = try XCTUnwrap(pasteboard.string(forType: .html))
+        XCTAssertTrue(html.contains("<ol><li>Summary</li></ol><pre>1.\tAlpha\n2.\tBeta</pre>"))
+    }
+
     func testReaderCapturesAllTextualRepresentationsForExtractors() throws {
         let pasteboard = NSPasteboard(name: NSPasteboard.Name("CleanPasteTests.\(UUID().uuidString)"))
         let customType = NSPasteboard.PasteboardType("com.example.cleanpaste.custom-text")

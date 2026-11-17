@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="CleanPaste is a tiny Mac app that cleans up copied text. Lose the strange fonts, colors, and spacing. Keep your words, paragraphs, and lists." />
+    <meta name="theme-color" content="#faf9f6" />
+    <meta property="og:title" content="CleanPaste. Your words, without the mess." />
+    <meta property="og:description" content="A little Mac app for a much better copy and paste. Try the interactive demo." />
+    <meta property="og:type" content="website" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>CleanPaste. Your words, without the mess.</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
+      <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" /></symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></symbol>
+      <symbol id="icon-mac" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="12" rx="2" /><path d="M2 19h20M9 15v4m6-4v4" /></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+    </svg>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="scroll-sentinel" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="header-inner container">
+        <a class="brand" href="#main" aria-label="CleanPaste home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
+          <span>cleanpaste<span class="brand-period">.</span></span>
+        </a>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#questions">FAQs</a>
+        </nav>
+        <a class="button button-small button-dark" href="#playground">Try the demo <svg class="icon diagonal" aria-hidden="true"><use href="#icon-arrow" /></svg></a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero container" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> A little Mac app. A much better paste.</p>
+          <h1 id="hero-title">Your words.<br /><span class="hero-accent">Without the mess.<svg viewBox="0 0 660 22" preserveAspectRatio="none" aria-hidden="true"><path d="M5 14C165 2 427 0 650 12M130 20c160-9 334-6 450-3" /></svg></span></h1>
+          <p class="hero-description">Strange fonts. Random colors. Spacing gone wild.<br class="desktop-break" /> CleanPaste tidies up copied text, so you can just paste.</p>
+          <div class="hero-actions">
+            <a class="button button-coral" href="#playground">See the difference <svg class="icon down" aria-hidden="true"><use href="#icon-arrow" /></svg></a>
+            <span class="hero-platform"><svg class="icon" aria-hidden="true"><use href="#icon-mac" /></svg> Made for macOS 14+</span>
+          </div>
+          <p class="hero-footnote">Same <kbd>⌘</kbd> <kbd>C</kbd>. Same <kbd>⌘</kbd> <kbd>V</kbd>. Much less fuss.</p>
+        </div>
+
+        <div class="playground" id="playground" aria-labelledby="demo-title">
+          <h2 class="sr-only" id="demo-title">Try CleanPaste in your browser</h2>
+          <div class="demo-toolbar">
+            <div class="sample-tabs" role="tablist" aria-label="Choose a text example">
+              <button type="button" role="tab" id="tab-ai" aria-selected="true" aria-controls="demo-panels" data-sample="ai">AI answer</button>
+              <button type="button" role="tab" id="tab-email" aria-selected="false" aria-controls="demo-panels" tabindex="-1" data-sample="email">Email</button>
+              <button type="button" role="tab" id="tab-web" aria-selected="false" aria-controls="demo-panels" tabindex="-1" data-sample="web">Web page</button>
+              <button type="button" role="tab" id="tab-custom" aria-selected="false" aria-controls="demo-panels" tabindex="-1" data-sample="custom">Your text <span aria-hidden="true">↗</span></button>
+            </div>
+            <div class="switch-wrap">
+              <span class="switch-label" id="switch-label">CleanPaste <strong>on</strong></span>
+              <button type="button" class="clean-switch" role="switch" aria-checked="true" aria-label="CleanPaste formatting cleanup"><span class="switch-thumb"><svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg></span></button>
+            </div>
+          </div>
+
+          <div class="demo-panels" id="demo-panels" role="tabpanel" aria-labelledby="tab-ai" tabindex="0">
+            <section class="paste-panel before-panel" aria-labelledby="before-label">
+              <div class="panel-heading"><span class="panel-label" id="before-label"><span class="panel-dot" aria-hidden="true"></span> What you copied</span><span class="panel-corner" aria-hidden="true">Aa</span></div>
+              <div class="paste-content source-content" id="source-content">
+                <div class="messy-example messy-ai"><h3>A little less busy.</h3><p>Good work starts with <mark>a little breathing room.</mark></p><ol><li><strong>Pick one thing that matters.</strong></li><li>Make some space for it.</li><li><span class="blue-text">Leave the rest for tomorrow.</span></li></ol><p class="messy-signoff">You've got this.</p></div>
+              </div>
+              <div class="custom-input" hidden>
+                <label class="sr-only" for="custom-text">Text or Markdown to clean</label>
+                <textarea id="custom-text" maxlength="20000" spellcheck="false" placeholder="Paste some text or Markdown here...&#10;&#10;## A good idea&#10;Keep the **words**, lose the formatting."></textarea>
+                <span class="input-hint">Text and Markdown · <span id="character-count">0</span>/20,000</span>
+              </div>
+              <div class="panel-footer source-footer"><span class="format-chip">Mixed fonts</span><span class="format-chip">Extra styling</span><span class="format-chip">Why, though?</span></div>
+            </section>
+
+            <div class="transfer-mark" aria-hidden="true"><svg class="icon"><use href="#icon-arrow" /></svg></div>
+
+            <section class="paste-panel after-panel" aria-labelledby="after-label">
+              <div class="panel-heading"><span class="panel-label" id="after-label"><span class="panel-dot" aria-hidden="true"></span> What you actually wanted</span><button type="button" class="copy-button" aria-label="Copy cleaned text"><svg class="icon" aria-hidden="true"><use href="#icon-copy" /></svg><span class="copy-label">Copy</span></button></div>
+              <div class="paste-content result-content" id="result-content"><div class="clean-example"><h3>A little less busy.</h3><p>Good work starts with a little breathing room.</p><ol><li>Pick one thing that matters.</li><li>Make some space for it.</li><li>Leave the rest for tomorrow.</li></ol><p>You've got this.</p></div></div>
+              <div class="panel-footer result-footer"><span class="clean-indicator"><svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg><span id="result-status">Your words. All tidied up.</span></span><span class="paste-keys" aria-label="Command V"><kbd>⌘</kbd><kbd>V</kbd></span></div>
+            </section>
+          </div>
+          <div class="demo-caption"><span><svg class="icon" aria-hidden="true"><use href="#icon-lock" /></svg> Interactive preview. Your text stays in this browser.</span><span class="handwritten">Go on, flip the switch! <svg viewBox="0 0 57 26" aria-hidden="true"><path d="M2 20c25 6 45 1 49-15m-10 5L52 3l3 12" /></svg></span></div>
+          <noscript><p class="noscript-note">JavaScript is off, so you're seeing a static before-and-after example. Enable it to try the controls.</p></noscript>
+        </div>
+
+        <div class="everyday-apps">
+          <p>For all the places your words go.</p>
+          <div class="app-names" aria-label="Text from apps such as ChatGPT, Claude, Slack, Notion, Gmail, and Google Docs">
+            <span class="app-name chatgpt"><span class="app-emblem" aria-hidden="true">◎</span>ChatGPT</span>
+            <span class="app-name claude"><span class="claude-emblem" aria-hidden="true">✳</span>Claude</span>
+            <span class="app-name slack"><span class="slack-emblem" aria-hidden="true">#</span>slack</span>
+            <span class="app-name notion"><span class="notion-emblem" aria-hidden="true">N</span>Notion</span>
+            <span class="app-name gmail"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 18V3l10 8L22 3v15M2 3l10 8L22 3" /></svg>Gmail</span>
+            <span class="app-name docs"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M4 2h8l5 5v15H4zM12 2v6h5M7 12h7M7 16h7" /></svg>Docs</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="how-section container" id="how-it-works" aria-labelledby="how-title">
+        <div class="section-heading reveal"><p class="eyebrow">LESS FIDDLING. MORE FLOW.</p><h2 id="how-title">A better paste.<br />An entirely familiar routine.</h2><p>You already know how to use it.</p></div>
+        <div class="steps-grid">
+          <article class="step reveal"><div class="step-visual keyboard-visual" aria-hidden="true"><span class="keycap command-key">⌘<small>command</small></span><span class="keycap letter-key">C</span><span class="tiny-pointer"><svg viewBox="0 0 20 24"><path d="m2 2 15 11-7 1-3 7z" /></svg></span></div><div class="step-copy"><span class="step-number">01</span><h3>Copy as usual.</h3><p>An AI answer. A paragraph from the web. That email you need to pass along.</p></div></article>
+          <article class="step reveal"><div class="step-visual menu-visual" aria-hidden="true"><div class="mini-menu-bar"><span>File</span><span>Edit</span><span>View</span><span class="menu-app-mark"><svg class="icon"><use href="#icon-copy" /></svg></span></div><div class="mini-menu"><span class="menu-check"><svg class="icon"><use href="#icon-check" /></svg></span><span>Clipboard cleaned<small>Ready when you are.</small></span><span class="menu-live-dot"></span></div></div><div class="step-copy"><span class="step-number">02</span><h3>We do the tidying.</h3><p>CleanPaste works quietly in your menu bar. The odd formatting disappears.</p></div></article>
+          <article class="step reveal"><div class="step-visual keyboard-visual" aria-hidden="true"><span class="keycap command-key">⌘<small>command</small></span><span class="keycap letter-key">V</span><span class="key-success"><svg class="icon"><use href="#icon-check" /></svg></span></div><div class="step-copy"><span class="step-number">03</span><h3>Paste. Carry on.</h3><p>Your words land neatly, with paragraphs and lists still in place. Back to the good stuff.</p></div></article>
+        </div>
+      </section>
+
+      <section class="keep-section container reveal" aria-labelledby="keep-title">
+        <div class="keep-copy"><p class="eyebrow">A SMALL APP WITH GOOD MANNERS</p><h2 id="keep-title">Keeps the meaning.<br /><span class="muted-heading">Loses the baggage.</span></h2><p>You wanted the words. CleanPaste leaves the source's styling behind, so your text feels at home wherever you paste it.</p></div>
+        <div class="keep-lists"><div><h3><svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg> Coming with you</h3><ul><li>Your actual words</li><li>Paragraphs &amp; line breaks</li><li>Lists, links &amp; code</li></ul></div><div><h3><span class="small-cross" aria-hidden="true">×</span> Staying behind</h3><ul class="leave-list"><li>Someone else's fonts</li><li>Random colors &amp; sizes</li><li>Unwanted bold &amp; italics</li></ul></div></div>
+      </section>
+
+      <section class="privacy-section container reveal" id="privacy" aria-labelledby="privacy-title">
+        <div class="privacy-illustration" aria-hidden="true"><div class="privacy-orbit orbit-one"></div><div class="privacy-orbit orbit-two"></div><div class="privacy-computer"><div class="computer-camera"></div><div class="computer-screen"><svg class="privacy-lock" viewBox="0 0 64 76"><rect x="8" y="31" width="48" height="39" rx="11" /><path d="M18 31V20a14 14 0 0 1 28 0v11" /><circle cx="32" cy="48" r="4" /><path d="M32 50v7" /></svg></div><div class="computer-base"></div></div><span class="privacy-sticker"><svg class="icon"><use href="#icon-check" /></svg> Stays here.</span></div>
+        <div class="privacy-copy"><p class="eyebrow">YOUR CLIPBOARD IS YOUR BUSINESS</p><h2 id="privacy-title">On your Mac.<br />Off the internet.</h2><p>CleanPaste processes your clipboard locally. Your copied text never gets sent to a server.</p><div class="privacy-facts"><span><svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg> No account</span><span><svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg> No cloud processing</span></div></div>
+      </section>
+
+      <section class="faq-section container" id="questions" aria-labelledby="faq-title">
+        <div class="faq-heading reveal"><p class="eyebrow">A FEW GOOD QUESTIONS</p><h2 id="faq-title">The little details.</h2><p>Small app. Short answers.</p></div>
+        <div class="faq-list reveal">
+          <details><summary>Do I need a different paste shortcut?<svg class="icon" aria-hidden="true"><use href="#icon-plus" /></svg></summary><div class="faq-answer"><p>No. With CleanPaste running, copy with Command-C and paste with Command-V. It cleans copied text automatically in the background. There's also an optional Command-Shift-V shortcut for a manual clean and paste.</p></div></details>
+          <details><summary>Will it remove my lists and links?<svg class="icon" aria-hidden="true"><use href="#icon-plus" /></svg></summary><div class="faq-answer"><p>CleanPaste keeps paragraphs, list structure, link destinations, and code text. It removes source styling such as fonts, colors, bold, and italics. The exact appearance of a pasted list depends on the receiving app.</p></div></details>
+          <details><summary>Can it see everything I copy?<svg class="icon" aria-hidden="true"><use href="#icon-plus" /></svg></summary><div class="faq-answer"><p>While it runs, CleanPaste reads copied text to clean it on your Mac. It doesn't upload clipboard content or require an account. Cleaning replaces the text on your clipboard. Apple's Universal Clipboard can still sync it between your devices if you have that enabled.</p></div></details>
+          <details><summary>Is this demo the Mac app?<svg class="icon" aria-hidden="true"><use href="#icon-plus" /></svg></summary><div class="faq-answer"><p>This is a browser preview. The examples show the idea, and the Your text tab handles common Markdown cleanup locally. The Mac app works across your clipboard and needs macOS 14 or later. A public download isn't available on this page yet.</p></div></details>
+        </div>
+      </section>
+
+      <section class="closing-section container reveal" aria-labelledby="closing-title"><span class="closing-note handwritten">One less little annoyance.</span><h2 id="closing-title">Life's too short<br />to fix pasted text.</h2><a class="button button-coral" href="#playground">Give it a try <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg></a><p>Your next <kbd>⌘</kbd> <kbd>V</kbd> deserves better.</p></section>
+    </main>
+
+    <footer class="site-footer container"><a class="brand" href="#main" aria-label="CleanPaste home"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span><span>cleanpaste<span class="brand-period">.</span></span></a><p>A little less mess. A little more done.</p><a class="back-to-top" href="#main">Back to top <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg></a></footer>
+    <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <p class="sr-only" id="demo-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <template id="sample-ai"><div class="messy-example messy-ai"><h3>A little less busy.</h3><p>Good work starts with <mark>a little breathing room.</mark></p><ol><li><strong>Pick one thing that matters.</strong></li><li>Make some space for it.</li><li><span class="blue-text">Leave the rest for tomorrow.</span></li></ol><p class="messy-signoff">You've got this.</p></div></template>
+    <template id="sample-email"><div class="messy-example messy-email"><h3>Friday, made simple.</h3><p><span class="email-greeting">Hey team,</span></p><p>Let's wrap up at <strong>3 pm</strong> today.</p><ul><li><mark>Send your notes before lunch.</mark></li><li><span class="blue-text">Save the big ideas for Monday.</span></li></ul><p class="messy-signoff">Have a good weekend!</p></div></template>
+    <template id="sample-web"><div class="messy-example messy-web"><h3>A very good afternoon.</h3><p>A short recipe for <mark>switching off.</mark></p><ol><li><strong>Close a few tabs.</strong></li><li>Take the long way home.</li><li><span class="blue-text">Make something just for fun.</span></li></ol><p class="messy-signoff">Repeat whenever needed.</p></div></template>
+  </body>
+</html>

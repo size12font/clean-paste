@@ -22,8 +22,20 @@ public final class PasteTargetDetector: PasteTargetDetecting {
 
     public func currentListOutputMode() -> ListOutputMode {
         let application = workspace.frontmostApplication
+        guard let bundleIdentifier = application?.bundleIdentifier else {
+            return .literalMarkers
+        }
+
+        if bundleIdentifier == "com.tinyspeck.slackmacgap" {
+            return .semanticLists
+        }
+
+        guard Self.browserBundleIdentifiers.contains(bundleIdentifier) else {
+            return .literalMarkers
+        }
+
         return Self.listOutputMode(
-            bundleIdentifier: application?.bundleIdentifier,
+            bundleIdentifier: bundleIdentifier,
             windowTitle: application.flatMap(Self.frontmostWindowTitle(for:))
         )
     }
@@ -36,14 +48,6 @@ public final class PasteTargetDetector: PasteTargetDetecting {
             return .semanticLists
         }
 
-        let browserBundleIdentifiers: Set<String> = [
-            "ai.perplexity.comet",
-            "com.apple.Safari",
-            "com.google.Chrome",
-            "com.microsoft.edgemac",
-            "company.thebrowser.Browser",
-            "org.mozilla.firefox"
-        ]
         if let bundleIdentifier,
            browserBundleIdentifiers.contains(bundleIdentifier),
            windowTitle?
@@ -56,6 +60,15 @@ public final class PasteTargetDetector: PasteTargetDetecting {
 
         return .literalMarkers
     }
+
+    nonisolated private static let browserBundleIdentifiers: Set<String> = [
+        "ai.perplexity.comet",
+        "com.apple.Safari",
+        "com.google.Chrome",
+        "com.microsoft.edgemac",
+        "company.thebrowser.Browser",
+        "org.mozilla.firefox"
+    ]
 
     nonisolated private static func frontmostWindowTitle(
         for application: NSRunningApplication

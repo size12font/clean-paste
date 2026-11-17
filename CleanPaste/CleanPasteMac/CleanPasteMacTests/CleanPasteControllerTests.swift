@@ -91,7 +91,10 @@ final class CleanPasteControllerTests: XCTestCase {
             previewModel: previewModel
         )
 
-        XCTAssertTrue(controller.prepareClipboardForCurrentTarget())
+        XCTAssertEqual(
+            controller.prepareClipboard(for: .semanticLists),
+            .prepared
+        )
         XCTAssertEqual(writer.writes, ["1. First\n2. Second"])
         XCTAssertEqual(writer.modes, [.semanticLists])
     }

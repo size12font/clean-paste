@@ -70,13 +70,19 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
             removingHTMLOnlyDomains(from: extractedHTML, plainText: plainText)
         ]
 
-        guard let structuredText = candidates.first(where: {
+        if let structuredText = candidates.first(where: {
             comparableText(plainText) == comparableText($0)
-        }) else {
-            return nil
+        }) {
+            return SourceExtraction(text: structuredText, flavor: .html)
         }
 
-        return SourceExtraction(text: structuredText, flavor: .html)
+        // Some copy operations concatenate table cells and rows in plain text.
+        // Only accept HTML if removing those separators reproduces the same content.
+        let collapsedTables = HTMLBlockExtractor.extract(from: rawHTML, collapseTableSeparators: true)
+        guard comparableText(plainText) == comparableText(collapsedTables) else {
+            return nil
+        }
+        return SourceExtraction(text: extractedHTML, flavor: .html)
     }
 
     private func comparableText(_ text: String) -> String {

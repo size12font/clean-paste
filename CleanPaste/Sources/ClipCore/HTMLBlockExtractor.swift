@@ -2,11 +2,16 @@ import Foundation
 
 public enum HTMLBlockExtractor {
     public static func extract(from html: String) -> String {
+        extract(from: html, collapseTableSeparators: false)
+    }
+
+    static func extract(from html: String, collapseTableSeparators: Bool) -> String {
         var text = html
 
         text = text.replacingRegex(#"(?is)<script\b[^>]*>.*?</script>"#, with: "")
         text = text.replacingRegex(#"(?is)<style\b[^>]*>.*?</style>"#, with: "")
         text = removeHiddenElements(from: text)
+        text = replaceTableRows(in: text, collapseSeparators: collapseTableSeparators)
         text = replaceLists(in: text)
         text = text.replacingRegex(#"(?i)<\s*br\s*/?\s*>"#, with: "\n")
         text = text.replacingRegex(#"(?i)<\s*li\b[^>]*>"#, with: "- ")
@@ -19,6 +24,44 @@ public enum HTMLBlockExtractor {
         text = decodeEntities(in: text)
 
         return NewlineNormalizer.normalize(text)
+    }
+
+    private static func replaceTableRows(in html: String, collapseSeparators: Bool) -> String {
+        guard
+            let rowRegex = try? NSRegularExpression(pattern: #"(?is)<tr\b[^>]*>(.*?)</tr\s*>"#),
+            let cellRegex = try? NSRegularExpression(pattern: #"(?is)<(td|th)\b[^>]*>(.*?)</\1\s*>"#)
+        else { return html }
+
+        // Whitespace between table tags is source formatting, not a cell or row break.
+        var output = html.replacingRegex(
+            #"(?is)(</?(?:table|thead|tbody|tfoot|tr|td|th)\b[^>]*>)\s+(?=<(?:table|thead|tbody|tfoot|tr|td|th|/table|/thead|/tbody|/tfoot|/tr|/td|/th)\b)"#,
+            with: "$1"
+        )
+        output = output.replacingRegex(#"(?i)</?(thead|tbody|tfoot)\b[^>]*>"#, with: "")
+        let matches = rowRegex.matches(in: output, range: NSRange(output.startIndex..<output.endIndex, in: output))
+        for match in matches.reversed() {
+            guard let rowRange = Range(match.range, in: output),
+                  let contentsRange = Range(match.range(at: 1), in: output) else { continue }
+            let contents = String(output[contentsRange])
+            let cells = cellRegex.matches(
+                in: contents,
+                range: NSRange(contents.startIndex..<contents.endIndex, in: contents)
+            ).compactMap { cell -> String? in
+                guard let range = Range(cell.range(at: 2), in: contents) else { return nil }
+                // Keep each cell on one line, including cells with paragraphs or lists.
+                return extract(from: String(contents[range]))
+                    .split(whereSeparator: { $0.isWhitespace })
+                    .joined(separator: " ")
+                    // Extraction below will decode entities once, after removing the remaining tags.
+                    .replacingOccurrences(of: "&", with: "&amp;")
+                    .replacingOccurrences(of: "<", with: "&lt;")
+                    .replacingOccurrences(of: ">", with: "&gt;")
+            }
+            guard !cells.isEmpty else { continue }
+            let row = cells.joined(separator: collapseSeparators ? "" : "\t")
+            output.replaceSubrange(rowRange, with: row + (collapseSeparators ? "" : "\n"))
+        }
+        return output
     }
 
     private static func removeHiddenElements(from html: String) -> String {

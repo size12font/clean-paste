@@ -1,0 +1,62 @@
+{
+  "project": "clean paste",
+  "scope": "The command runs the existing Swift package tests covering three clipboard workflows with synthetic data.",
+  "existing_coverage": "Swift package tests cover transform fixtures, canonical contracts, destination capabilities, controller behavior, and pasteboard handling.",
+  "limitations": [
+    "The tests isolate clipboard and accessibility boundaries; actual paste into third-party desktop apps remains unverified."
+  ],
+  "setup": [],
+  "journeys": [
+    {
+      "id": "normalize",
+      "name": "Normalize copied text, HTML, code, and lists",
+      "command": [
+        "swift",
+        "test",
+        "--package-path",
+        "CleanPaste",
+        "--scratch-path",
+        "{evidence}/swift-build",
+        "--filter",
+        "CleanPasteTransformTests|ConformanceFixtureTests"
+      ],
+      "level": "native core",
+      "timeout": 900,
+      "success_pattern": "Executed [1-9][0-9]* tests"
+    },
+    {
+      "id": "adapt",
+      "name": "Adapt canonical clipboard content to the destination",
+      "command": [
+        "swift",
+        "test",
+        "--package-path",
+        "CleanPaste",
+        "--scratch-path",
+        "{evidence}/swift-build",
+        "--filter",
+        "TargetCapabilityTests|CanonicalPasteContractTests|TargetAdaptiveClipboardRuntimeTests"
+      ],
+      "level": "native core",
+      "timeout": 900,
+      "success_pattern": "Executed [1-9][0-9]* tests"
+    },
+    {
+      "id": "paste",
+      "name": "Clean and paste with permission and failure handling",
+      "command": [
+        "swift",
+        "test",
+        "--package-path",
+        "CleanPaste",
+        "--scratch-path",
+        "{evidence}/swift-build",
+        "--filter",
+        "CleanPasteControllerTests|PasteboardWriterTests|HotkeyControllerTests"
+      ],
+      "level": "native core",
+      "timeout": 900,
+      "success_pattern": "Executed [1-9][0-9]* tests"
+    }
+  ]
+}

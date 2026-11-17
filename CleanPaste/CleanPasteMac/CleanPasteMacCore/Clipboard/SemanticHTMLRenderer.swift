@@ -24,7 +24,9 @@ enum SemanticHTMLRenderer {
 
     static func renderIfNeeded(_ text: String) -> String? {
         let lines = text.components(separatedBy: "\n")
-        guard lines.contains(where: { parseListItem($0) != nil }) else {
+        guard lines.indices.contains(where: {
+            parseListItem(lines[$0]) != nil || tableEnd(in: lines, startingAt: $0) != nil
+        }) else {
             return nil
         }
 
@@ -40,11 +42,19 @@ enum SemanticHTMLRenderer {
                 continue
             }
 
+            if let end = tableEnd(in: lines, startingAt: index) {
+                let table = lines[index..<end].map(escape).joined(separator: "\n")
+                blocks.append("<pre>\(table)</pre>")
+                index = end
+                continue
+            }
+
             if let firstItem = parseListItem(lines[index]) {
                 let ordered = firstItem.isOrdered
                 var items: [ListItem] = []
 
                 while index < lines.count,
+                      tableEnd(in: lines, startingAt: index) == nil,
                       let item = parseListItem(lines[index]),
                       item.isOrdered == ordered {
                     items.append(item)
@@ -58,6 +68,7 @@ enum SemanticHTMLRenderer {
             var paragraphLines: [String] = []
             while index < lines.count,
                   !lines[index].trimmingCharacters(in: .whitespaces).isEmpty,
+                  tableEnd(in: lines, startingAt: index) == nil,
                   parseListItem(lines[index]) == nil {
                 paragraphLines.append(escape(lines[index]))
                 index += 1
@@ -66,6 +77,21 @@ enum SemanticHTMLRenderer {
         }
 
         return "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>\(blocks.joined())</body></html>"
+    }
+
+    private static func tableEnd(in lines: [String], startingAt start: Int) -> Int? {
+        let cells = lines[start].components(separatedBy: "\t")
+        guard cells.count > 1,
+              !cells[0].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+
+        var end = start + 1
+        while end < lines.count {
+            let nextCells = lines[end].components(separatedBy: "\t")
+            guard nextCells.count == cells.count,
+                  !nextCells[0].trimmingCharacters(in: .whitespaces).isEmpty else { break }
+            end += 1
+        }
+        return end > start + 1 ? end : nil
     }
 
     private static func renderList(_ items: [ListItem], ordered: Bool) -> String {
