@@ -32,6 +32,16 @@ final class TableExtractionTests: XCTestCase {
         XCTAssertEqual(result.previewText, "Push acceptance.\n\n" + expectedTable)
     }
 
+    func testRestoresSingleColumnRowsWithoutTabSeparators() throws {
+        let result = try CleanPasteTransform.clean(PasteboardContent(
+            plainText: "NorthSouth",
+            htmlText: "<table><tr><td>North</td></tr><tr><td>South</td></tr></table>"
+        ))
+
+        XCTAssertEqual(result.sourceFlavor, .html)
+        XCTAssertEqual(result.previewText, "North\nSouth")
+    }
+
     func testFormattedHTMLKeepsOneLinePerTableRow() throws {
         let result = try CleanPasteTransform.clean(PasteboardContent(
             htmlText: "<p>Push acceptance.</p>\n" + tableHTML(separator: "\n  ") + "\n<p>End.</p>"

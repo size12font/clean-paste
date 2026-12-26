@@ -64,25 +64,22 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
             return nil
         }
 
-        let extractedHTML = HTMLBlockExtractor.extract(from: rawHTML)
-        let candidates = [
-            extractedHTML,
-            removingHTMLOnlyDomains(from: extractedHTML, plainText: plainText)
-        ]
-
-        if let structuredText = candidates.first(where: {
-            comparableText(plainText) == comparableText($0)
-        }) {
-            return SourceExtraction(text: structuredText, flavor: .html)
+        let plain = comparableText(plainText)
+        let html = HTMLBlockExtractor.extract(from: rawHTML, collapseTableSeparators: false)
+        if plain == comparableText(html.text) {
+            return SourceExtraction(text: html.text, flavor: .html)
         }
 
-        // Some copy operations concatenate table cells and rows in plain text.
-        // Only accept HTML if removing those separators reproduces the same content.
-        let collapsedTables = HTMLBlockExtractor.extract(from: rawHTML, collapseTableSeparators: true)
-        guard comparableText(plainText) == comparableText(collapsedTables) else {
-            return nil
+        if let filtered = removingHTMLOnlyDomains(from: html.text, plainText: plainText),
+           plain == comparableText(filtered) {
+            return SourceExtraction(text: filtered, flavor: .html)
         }
-        return SourceExtraction(text: extractedHTML, flavor: .html)
+
+        // Only a table can produce a different result when separators are collapsed.
+        guard html.hasTableRows else { return nil }
+        let collapsed = HTMLBlockExtractor.extract(from: rawHTML, collapseTableSeparators: true)
+        guard plain == comparableText(collapsed.text) else { return nil }
+        return SourceExtraction(text: html.text, flavor: .html)
     }
 
     private static let bullet = RegexReplacement(#"(?m)^[ \t]*[•◦‣]\s+"#, with: "- ")
@@ -100,14 +97,15 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
     private func removingHTMLOnlyDomains(
         from structuredText: String,
         plainText: String
-    ) -> String {
-        let plainDomains = Set(domainLabels(in: plainText, using: Self.domainRegex))
-        var output = structuredText
+    ) -> String? {
         let matches = Self.domainRegex.matches(
             in: structuredText,
             range: NSRange(structuredText.startIndex..<structuredText.endIndex, in: structuredText)
         )
 
+        guard !matches.isEmpty else { return nil }
+        let plainDomains = Set(domainLabels(in: plainText))
+        var output = structuredText
         for match in matches.reversed() {
             guard let range: Range<String.Index> = Range(match.range, in: output) else {
                 continue
@@ -121,11 +119,8 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
         return output
     }
 
-    private func domainLabels(
-        in text: String,
-        using regex: NSRegularExpression
-    ) -> [String] {
-        regex.matches(
+    private func domainLabels(in text: String) -> [String] {
+        Self.domainRegex.matches(
             in: text,
             range: NSRange(text.startIndex..<text.endIndex, in: text)
         ).compactMap { match in

@@ -2,20 +2,21 @@ import Foundation
 
 public enum HTMLBlockExtractor {
     public static func extract(from html: String) -> String {
-        extract(from: html, collapseTableSeparators: false)
+        extract(from: html, collapseTableSeparators: false).text
     }
 
-    static func extract(from html: String, collapseTableSeparators: Bool) -> String {
+    static func extract(
+        from html: String,
+        collapseTableSeparators: Bool
+    ) -> (text: String, hasTableRows: Bool) {
         // Most table cells contain only text. They still need entity and newline handling.
         guard html.utf8.contains(UInt8(ascii: "<")) else {
-            return NewlineNormalizer.normalize(decodeEntities(in: html))
+            return (NewlineNormalizer.normalize(decodeEntities(in: html)), false)
         }
 
-        var text = html.applying(removedElements)
-        text = replaceTableRows(in: text, collapseSeparators: collapseTableSeparators)
-        text = replaceLists(in: text)
-        text = text.applying(blockSeparators)
-        return NewlineNormalizer.normalize(decodeEntities(in: text))
+        let rows = replaceTableRows(in: html.applying(removedElements), collapseSeparators: collapseTableSeparators)
+        let text = replaceLists(in: rows.text).applying(blockSeparators)
+        return (NewlineNormalizer.normalize(decodeEntities(in: text)), rows.hasTableRows)
     }
 
     private static let removedElements = [
@@ -48,7 +49,10 @@ public enum HTMLBlockExtractor {
         RegexReplacement(#"(?i)</?(thead|tbody|tfoot)\b[^>]*>"#, with: "")
     ]
 
-    private static func replaceTableRows(in html: String, collapseSeparators: Bool) -> String {
+    private static func replaceTableRows(
+        in html: String,
+        collapseSeparators: Bool
+    ) -> (text: String, hasTableRows: Bool) {
         var output = html.applying(tableFormatting)
         let matches = rowRegex.matches(in: output, range: NSRange(output.startIndex..<output.endIndex, in: output))
         for match in matches.reversed() {
@@ -73,7 +77,7 @@ public enum HTMLBlockExtractor {
             let row = cells.joined(separator: collapseSeparators ? "" : "\t")
             output.replaceSubrange(rowRange, with: row + (collapseSeparators ? "" : "\n"))
         }
-        return output
+        return (output, !matches.isEmpty)
     }
 
     private static let listOpening = try! NSRegularExpression(pattern: #"(?i)<(?:ul|ol)\b"#)
