@@ -243,6 +243,16 @@ final class CleanPasteTransformTests: XCTestCase {
         }
     }
 
+    func testInlineHTMLPreservesBreaksAndDecodesEntitiesAfterTagRemoval() {
+        let html = "<span>A &amp; <em>B</em></span><BR /><b>&lt;C&gt;</b>"
+        XCTAssertEqual(HTMLBlockExtractor.extract(from: html), "A & B\n<C>")
+    }
+
+    func testBreakWithinMalformedTagKeepsBlockProcessingOrder() {
+        XCTAssertEqual(HTMLBlockExtractor.extract(from: "A</<br>p>B"), "A\n\nB")
+        XCTAssertEqual(HTMLBlockExtractor.extract(from: "<<br>li>Foo"), "- Foo")
+    }
+
     private func fixture(_ name: String, _ ext: String) throws -> String {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
         return try String(contentsOf: url, encoding: .utf8)

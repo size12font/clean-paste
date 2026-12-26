@@ -14,10 +14,17 @@ public enum HTMLBlockExtractor {
             return (NewlineNormalizer.normalize(decodeEntities(in: html)), false)
         }
 
-        let visible = html.matchesRegex(removalMarker) ? html.applying(removedElements) : html
-        let rows = replaceTableRows(in: visible, collapseSeparators: collapseTableSeparators)
-        let text = replaceLists(in: rows.text).applying(blockSeparators)
-        return (NewlineNormalizer.normalize(decodeEntities(in: text)), rows.hasTableRows)
+        var text = html.matchesRegex(removalMarker) ? html.applying(removedElements) : html
+        var hasTableRows = false
+        if text.matchesRegex(blockElement) {
+            let rows = replaceTableRows(in: text, collapseSeparators: collapseTableSeparators)
+            hasTableRows = rows.hasTableRows
+            text = replaceLists(in: rows.text).applying(blockSeparators)
+        } else {
+            text = lineBreak.apply(to: text)
+        }
+        text = stripTags.apply(to: text)
+        return (NewlineNormalizer.normalize(decodeEntities(in: text)), hasTableRows)
     }
 
     // Skip the attribute patterns on visible markup, including long inline styles.
@@ -33,15 +40,21 @@ public enum HTMLBlockExtractor {
         RegexReplacement(#"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\sstyle\s*=\s*(?:\"[^\"]*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^\"]*\"|'[^']*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^']*'))[^>]*>.*?</\1\s*>"#, with: "")
     ]
 
+    // Inline selections only need line breaks and tag stripping. Keep malformed
+    // tag prefixes on the full path since replacing a break can expose a tag.
+    private static let blockElement = try! NSRegularExpression(
+        pattern: #"(?i)</?\s*(?:<|(?:li|ul|ol|p|div|section|article|header|footer|blockquote|h[1-6]|table|thead|tbody|tfoot|tr|td|th)\b)"#
+    )
+    private static let lineBreak = RegexReplacement(#"(?i)<\s*br\s*/?\s*>"#, with: "\n")
+    private static let stripTags = RegexReplacement(#"(?s)<[^>]+>"#, with: "")
     private static let blockSeparators = [
-        RegexReplacement(#"(?i)<\s*br\s*/?\s*>"#, with: "\n"),
+        lineBreak,
         RegexReplacement(#"(?i)<\s*li\b[^>]*>"#, with: "- "),
         RegexReplacement(#"(?i)</\s*li\s*>"#, with: "\n"),
         RegexReplacement(#"(?i)</\s*(p|div|section|article|header|footer|blockquote|h[1-6])\s*>"#, with: "\n\n"),
         RegexReplacement(#"(?i)</\s*(td|th)\s*>"#, with: "\t"),
         RegexReplacement(#"(?i)</\s*tr\s*>"#, with: "\n"),
-        RegexReplacement(#"(?i)</\s*(table|thead|tbody|tfoot|ul|ol)\s*>"#, with: "\n"),
-        RegexReplacement(#"(?s)<[^>]+>"#, with: "")
+        RegexReplacement(#"(?i)</\s*(table|thead|tbody|tfoot|ul|ol)\s*>"#, with: "\n")
     ]
 
     private static let rowRegex = try! NSRegularExpression(pattern: #"(?is)<tr\b[^>]*>(.*?)</tr\s*>"#)
@@ -91,7 +104,6 @@ public enum HTMLBlockExtractor {
         pattern: #"(?is)<(ul|ol)\b([^>]*)>(?:(?!<\s*/?\s*(?:ul|ol)\b).)*?</\1\s*>"#
     )
     private static let itemRegex = try! NSRegularExpression(pattern: #"(?is)<li\b[^>]*>(.*?)</li\s*>"#)
-    private static let stripItemTags = RegexReplacement(#"(?is)<[^>]+>"#, with: "")
 
     private static func replaceLists(in html: String) -> String {
         var output = html
@@ -139,7 +151,7 @@ public enum HTMLBlockExtractor {
             let attributes = String(output[attributesRange])
             let start = ordered ? orderedStart(in: attributes) : nil
             let replacement = items.enumerated().map { offset, itemHTML in
-                let itemText = stripItemTags.apply(to: itemHTML)
+                let itemText = stripTags.apply(to: itemHTML)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 let number = (start ?? 1) + offset
                 let marker = ordered ? "\(number). " : "- "
