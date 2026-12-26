@@ -4,6 +4,25 @@ import ClipCore
 
 final class ClipboardMonitorTests: XCTestCase {
     @MainActor
+    func testIdlePollsAndAcknowledgementsDoNotReadPayloads() {
+        let reader = MutableReader(snapshot: PasteboardSnapshot(changeCount: 1, typeIdentifiers: []))
+        let monitor = ClipboardMonitor(reader: reader)
+        monitor.start { _ in }
+        defer { monitor.stop() }
+
+        monitor.poll()
+        reader.storedSnapshot.changeCount = 2
+        monitor.acknowledgeCurrentClipboard()
+        monitor.poll()
+        XCTAssertEqual(reader.snapshotCount, 0)
+
+        reader.storedSnapshot.changeCount = 3
+        monitor.poll()
+        monitor.poll()
+        XCTAssertEqual(reader.snapshotCount, 1)
+    }
+
+    @MainActor
     func testPollNotifiesOnceForNewUserCopyAndAcknowledgesAppWrite() {
         let reader = MutableReader(snapshot: PasteboardSnapshot(
             changeCount: 1,
@@ -41,5 +60,11 @@ private final class MutableReader: PasteboardReading, @unchecked Sendable {
         self.storedSnapshot = snapshot
     }
 
-    func snapshot() -> PasteboardSnapshot { storedSnapshot }
+    var changeCount: Int? { storedSnapshot.changeCount }
+    private(set) var snapshotCount = 0
+
+    func snapshot() -> PasteboardSnapshot {
+        snapshotCount += 1
+        return storedSnapshot
+    }
 }

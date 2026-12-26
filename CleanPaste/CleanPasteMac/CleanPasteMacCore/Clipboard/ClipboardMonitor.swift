@@ -19,7 +19,7 @@ public final class ClipboardMonitor {
     public func start(onChange: @escaping (PasteboardSnapshot) -> Void) {
         stop()
         self.onChange = onChange
-        lastObservedChangeCount = reader.snapshot().changeCount
+        acknowledgeCurrentClipboard()
 
         let timer = Timer(timeInterval: pollingInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -37,6 +37,7 @@ public final class ClipboardMonitor {
     }
 
     public func poll() {
+        if let count = reader.changeCount, count == lastObservedChangeCount { return }
         let snapshot = reader.snapshot()
         guard snapshot.changeCount != lastObservedChangeCount else { return }
 
@@ -45,10 +46,10 @@ public final class ClipboardMonitor {
 
         // Cleaning rewrites the pasteboard and increments its change count.
         // Acknowledge that write so it is not mistaken for another user copy.
-        lastObservedChangeCount = reader.snapshot().changeCount
+        acknowledgeCurrentClipboard()
     }
 
     public func acknowledgeCurrentClipboard() {
-        lastObservedChangeCount = reader.snapshot().changeCount
+        lastObservedChangeCount = reader.changeCount ?? reader.snapshot().changeCount
     }
 }
