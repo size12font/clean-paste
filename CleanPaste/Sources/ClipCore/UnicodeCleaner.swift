@@ -1,5 +1,8 @@
 public enum UnicodeCleaner {
     public static func clean(_ text: String) -> String {
+        // All spacing and format characters handled below are outside ASCII.
+        guard text.utf8.contains(where: { $0 >= 0x80 }) else { return text }
+
         var output = String.UnicodeScalarView()
         output.reserveCapacity(text.unicodeScalars.count)
 
