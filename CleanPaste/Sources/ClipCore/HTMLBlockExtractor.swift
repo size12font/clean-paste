@@ -14,11 +14,17 @@ public enum HTMLBlockExtractor {
             return (NewlineNormalizer.normalize(decodeEntities(in: html)), false)
         }
 
-        let rows = replaceTableRows(in: html.applying(removedElements), collapseSeparators: collapseTableSeparators)
+        let visible = html.matchesRegex(removalMarker) ? html.applying(removedElements) : html
+        let rows = replaceTableRows(in: visible, collapseSeparators: collapseTableSeparators)
         let text = replaceLists(in: rows.text).applying(blockSeparators)
         return (NewlineNormalizer.normalize(decodeEntities(in: text)), rows.hasTableRows)
     }
 
+    // Skip the attribute patterns on visible markup, including long inline styles.
+    // Every rule below requires at least one of these markers.
+    private static let removalMarker = try! NSRegularExpression(
+        pattern: #"(?i)<(?:script|style)\b|hidden|display\s*:\s*none"#
+    )
     private static let removedElements = [
         RegexReplacement(#"(?is)<script\b[^>]*>.*?</script>"#, with: ""),
         RegexReplacement(#"(?is)<style\b[^>]*>.*?</style>"#, with: ""),

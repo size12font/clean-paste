@@ -230,6 +230,19 @@ final class CleanPasteTransformTests: XCTestCase {
         XCTAssertEqual(result, "Hello world\n\nVisible")
     }
 
+    func testHTMLRemovesEachKindOfInvisibleContentInIsolation() {
+        for markup in [
+            "<SCRIPT>secret</SCRIPT>",
+            "<style>secret</style>",
+            "<span hidden>secret</span>",
+            "<i aria-HIDDEN='true'>secret</i>",
+            "<b style='DISPLAY : None!important'>secret</b>",
+            "<div style='visibility: hidden'>secret</div>"
+        ] {
+            XCTAssertEqual(HTMLBlockExtractor.extract(from: "A\(markup)B"), "AB", markup)
+        }
+    }
+
     private func fixture(_ name: String, _ ext: String) throws -> String {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
         return try String(contentsOf: url, encoding: .utf8)
