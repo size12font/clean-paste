@@ -203,6 +203,11 @@ final class CleanPasteTransformTests: XCTestCase {
         """)
     }
 
+    func testTrailingSpaceCleanupKeepsInteriorUnicodeLineSeparators() {
+        let source = "\r\n  A  \rB \t\r\n\r\n\nC \u{2028}D  \u{2028}\nE \t"
+        XCTAssertEqual(NewlineNormalizer.normalize(source), "  A\nB\n\nC \u{2028}D\u{2028}\nE")
+    }
+
     func testHTMLFallbackPreservesOrderedListNumbers() throws {
         let html = "<ol><li>First step</li><li><strong>Second</strong> step</li></ol>"
 

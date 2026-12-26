@@ -1,21 +1,20 @@
 import Foundation
 
 public enum NewlineNormalizer {
-    private static let trailingSpaces = RegexReplacement(#"[ \t]+$"#, with: "")
+    // Preserve the old per-line $ anchor, which also matches just before a final
+    // Unicode line break. Only LF splits the input into separate lines.
+    private static let trailingSpaces = RegexReplacement(#"(?<![ \t])[ \t]++(?=\R?(?:\n|\z))"#, with: "")
     private static let blankLines = RegexReplacement(#"\n{3,}"#, with: "\n\n")
 
     public static func normalize(_ text: String) -> String {
-        let unified = text
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-
-        let trimmedLines = unified
-            .components(separatedBy: "\n")
-            .map(trailingSpaces.apply)
-            .joined(separator: "\n")
-
-        let collapsed = blankLines.apply(to: trimmedLines)
-
-        return collapsed.trimmingCharacters(in: .newlines)
+        var output = text
+        if output.utf8.contains(UInt8(ascii: "\r")) {
+            output = output
+                .replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+        }
+        output = trailingSpaces.apply(to: output)
+        output = blankLines.apply(to: output)
+        return output.trimmingCharacters(in: .newlines)
     }
 }
