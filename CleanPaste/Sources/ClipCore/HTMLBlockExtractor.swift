@@ -83,6 +83,8 @@ public enum HTMLBlockExtractor {
         return output
     }
 
+    private static let listOpening = try! NSRegularExpression(pattern: #"(?i)<(?:ul|ol)\b"#)
+
     private static func replaceLists(in html: String) -> String {
         guard
             let listRegex = try? NSRegularExpression(
@@ -94,12 +96,25 @@ public enum HTMLBlockExtractor {
         }
 
         var output = html
+        var pending: [NSTextCheckingResult] = []
         while true {
-            let matches = listRegex.matches(
-                in: output,
-                range: NSRange(output.startIndex..<output.endIndex, in: output)
-            )
-            guard let match = matches.last else { break }
+            if pending.isEmpty {
+                pending = listRegex.matches(
+                    in: output,
+                    range: NSRange(output.startIndex..<output.endIndex, in: output)
+                )
+            }
+            guard let match = pending.popLast() else { break }
+
+            // Replacing right to left keeps earlier ranges valid. Rescan if this
+            // replacement could expose a parent list before the next sibling.
+            if let previous = pending.last {
+                let start = NSMaxRange(previous.range)
+                let gap = NSRange(location: start, length: match.range.location - start)
+                if listOpening.firstMatch(in: output, range: gap) != nil {
+                    pending.removeAll()
+                }
+            }
 
             guard
                 let listRange = Range(match.range, in: output),

@@ -100,6 +100,16 @@ final class CleanPasteTransformTests: XCTestCase {
         XCTAssertEqual(result, "- Parent\n  1. Step A\n    - Detail")
     }
 
+    func testSiblingListsKeepNestedItemsAndIndependentNumbering() throws {
+        let result = try CleanPasteTransform.previewText(from: PasteboardContent(htmlText: """
+            <ol start="3"><li>First</li></ol>
+            <ul><li>Parent<ol><li>Child</li></ol></li></ul>
+            <ol start="9"><li>Last</li></ol>
+            """))
+
+        XCTAssertEqual(result, "3. First\n\n- Parent\n  1. Child\n\n9. Last")
+    }
+
     func testHTMLFallbackPreservesBlocksListsAndTables() throws {
         let result = try CleanPasteTransform.clean(PasteboardContent(htmlText: try fixture("html-only/source", "html")))
         XCTAssertEqual(result.sourceFlavor, .html)
