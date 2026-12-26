@@ -89,6 +89,15 @@ final class TableExtractionTests: XCTestCase {
         XCTAssertEqual(result, "Name\tValue\tNote\nA & B\t\tPending review\nC\t2\tDone")
     }
 
+    func testTextCellsPreserveEscapedTagsAndEmptyColumns() throws {
+        let result = try CleanPasteTransform.previewText(from: PasteboardContent(htmlText: """
+            <table><tr><td>A &amp; B</td><td>  1  2 </td><td></td><td>&lt;x&gt;</td></tr>
+            <tr><td>Next</td><td>3&#10;4</td><td></td><td>Done</td></tr></table>
+            """))
+
+        XCTAssertEqual(result, "A & B\t1 2\t\t<x>\nNext\t3 4\t\tDone")
+    }
+
     func testPlainTextWithoutHTMLIsNotGuessed() throws {
         let plain = rows.flatMap { $0 }.joined()
         XCTAssertEqual(try CleanPasteTransform.previewText(from: PasteboardContent(plainText: plain)), plain)

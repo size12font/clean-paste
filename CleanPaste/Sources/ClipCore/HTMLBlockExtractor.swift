@@ -6,6 +6,11 @@ public enum HTMLBlockExtractor {
     }
 
     static func extract(from html: String, collapseTableSeparators: Bool) -> String {
+        // Most table cells contain only text. They still need entity and newline handling.
+        guard html.utf8.contains(UInt8(ascii: "<")) else {
+            return NewlineNormalizer.normalize(decodeEntities(in: html))
+        }
+
         var text = html
 
         text = text.replacingRegex(#"(?is)<script\b[^>]*>.*?</script>"#, with: "")
@@ -143,6 +148,8 @@ public enum HTMLBlockExtractor {
     }
 
     private static func decodeEntities(in text: String) -> String {
+        guard text.utf8.contains(UInt8(ascii: "&")) else { return text }
+
         var decoded = text
             .replacingOccurrences(of: "&nbsp;", with: " ")
             .replacingOccurrences(of: "&amp;", with: "&")
