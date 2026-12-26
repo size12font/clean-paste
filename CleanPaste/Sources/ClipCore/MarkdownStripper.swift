@@ -18,6 +18,13 @@ public enum MarkdownStripper {
     private static let links = try! NSRegularExpression(pattern: #"\[([^\]]+)\]\(([^)]+)\)"#)
 
     public static func strip(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: { scalar in
+            switch scalar {
+            case "#", "[", "`", "*", "_", "~": true
+            default: false
+            }
+        }) else { return text }
+
         let blocks = removeFenceLines(from: text).applying(headingsAndImages)
         return replaceLinks(in: blocks).applying(inlineFormatting)
     }

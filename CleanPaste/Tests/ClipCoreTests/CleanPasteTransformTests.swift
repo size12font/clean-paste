@@ -164,6 +164,12 @@ final class CleanPasteTransformTests: XCTestCase {
         }
     }
 
+    func testTableSeparatorWithoutOuterPipesAndAllBulletMarkers() throws {
+        let input = "|A|B|\n:---|---:\n|1|2|\n• first\n  ‣ second\n◦ third\n* fourth"
+        let result = try CleanPasteTransform.previewText(from: PasteboardContent(plainText: input))
+        XCTAssertEqual(result, "A\tB\n1\t2\n- first\n  - second\n- third\n- fourth")
+    }
+
     func testCodeFenceRemovesFenceMarkersAndKeepsContents() throws {
         let input = """
         ```swift
