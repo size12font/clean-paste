@@ -85,8 +85,14 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
         return SourceExtraction(text: extractedHTML, flavor: .html)
     }
 
+    private static let bullet = RegexReplacement(#"(?m)^[ \t]*[•◦‣]\s+"#, with: "- ")
+    private static let domainPrefix = RegexReplacement(#"^www\."#, with: "")
+    private static let domainRegex = try! NSRegularExpression(
+        pattern: #"(?i)(?<![\p{L}\p{N}_-])(?:www\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![\p{L}\p{N}_-])"#
+    )
+
     private func comparableText(_ text: String) -> String {
-        text.replacingRegex(#"(?m)^[ \t]*[•◦‣]\s+"#, with: "- ")
+        Self.bullet.apply(to: text)
             .split(whereSeparator: { $0.isWhitespace })
             .joined(separator: " ")
     }
@@ -95,15 +101,9 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
         from structuredText: String,
         plainText: String
     ) -> String {
-        guard let domainRegex = try? NSRegularExpression(
-            pattern: #"(?i)(?<![\p{L}\p{N}_-])(?:www\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![\p{L}\p{N}_-])"#
-        ) else {
-            return structuredText
-        }
-
-        let plainDomains = Set(domainLabels(in: plainText, using: domainRegex))
+        let plainDomains = Set(domainLabels(in: plainText, using: Self.domainRegex))
         var output = structuredText
-        let matches = domainRegex.matches(
+        let matches = Self.domainRegex.matches(
             in: structuredText,
             range: NSRange(structuredText.startIndex..<structuredText.endIndex, in: structuredText)
         )
@@ -136,9 +136,7 @@ public struct StructureAwareSourceExtractor: SourceExtractor {
     }
 
     private func normalizedDomain(_ domain: String) -> String {
-        domain
-            .lowercased()
-            .replacingRegex(#"^www\."#, with: "")
+        Self.domainPrefix.apply(to: domain.lowercased())
     }
 }
 

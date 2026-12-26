@@ -1,30 +1,30 @@
 import Foundation
 
 public enum MarkdownStripper {
+    private static let headingsAndImages = [
+        RegexReplacement(#"(?m)^[ \t]{0,3}#{1,6}[ \t]+"#, with: ""),
+        RegexReplacement(#"!\[([^\]]*)\]\(([^)]+)\)"#, with: "$1 ($2)")
+    ]
+
+    private static let inlineFormatting = [
+        RegexReplacement(#"`([^`\n]+)`"#, with: "$1"),
+        RegexReplacement(#"\*\*([^\n*]+?)\*\*"#, with: "$1"),
+        RegexReplacement(#"__([^\n_]+?)__"#, with: "$1"),
+        RegexReplacement(#"(?<!\w)\*([^\n*]+?)\*(?!\w)"#, with: "$1"),
+        RegexReplacement(#"(?<!\w)_([^\n_]+?)_(?!\w)"#, with: "$1"),
+        RegexReplacement(#"~~([^\n~]+?)~~"#, with: "$1")
+    ]
+
+    private static let links = try! NSRegularExpression(pattern: #"\[([^\]]+)\]\(([^)]+)\)"#)
+
     public static func strip(_ text: String) -> String {
-        var output = removeFenceLines(from: text)
-
-        output = output.replacingRegex(#"(?m)^[ \t]{0,3}#{1,6}[ \t]+"#, with: "")
-        output = output.replacingRegex(#"!\[([^\]]*)\]\(([^)]+)\)"#, with: "$1 ($2)")
-        output = replaceLinks(in: output)
-        output = output.replacingRegex(#"`([^`\n]+)`"#, with: "$1")
-
-        output = output.replacingRegex(#"\*\*([^\n*]+?)\*\*"#, with: "$1")
-        output = output.replacingRegex(#"__([^\n_]+?)__"#, with: "$1")
-        output = output.replacingRegex(#"(?<!\w)\*([^\n*]+?)\*(?!\w)"#, with: "$1")
-        output = output.replacingRegex(#"(?<!\w)_([^\n_]+?)_(?!\w)"#, with: "$1")
-        output = output.replacingRegex(#"~~([^\n~]+?)~~"#, with: "$1")
-
-        return output
+        let blocks = removeFenceLines(from: text).applying(headingsAndImages)
+        return replaceLinks(in: blocks).applying(inlineFormatting)
     }
 
     private static func replaceLinks(in text: String) -> String {
-        guard let regex = try? NSRegularExpression(pattern: #"\[([^\]]+)\]\(([^)]+)\)"#) else {
-            return text
-        }
-
         var output = text
-        let matches = regex.matches(
+        let matches = links.matches(
             in: text,
             range: NSRange(text.startIndex..<text.endIndex, in: text)
         )

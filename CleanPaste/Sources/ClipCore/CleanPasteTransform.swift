@@ -57,19 +57,23 @@ public enum CleanPasteTransform {
             .joined(separator: "\n")
     }
 
+    private static let tableSeparator = try! NSRegularExpression(pattern: #"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$"#)
+    private static let bullet = try! NSRegularExpression(pattern: #"^[•‣◦]\s+"#)
+    private static let asterisk = try! NSRegularExpression(pattern: #"^\*\s+"#)
+
     private static func isMarkdownTableSeparator(_ line: String) -> Bool {
-        line.matchesRegex(#"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$"#)
+        line.matchesRegex(tableSeparator)
     }
 
     private static func normalizeBullet(_ line: String) -> String {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         let leadingWhitespace = String(line.prefix { $0 == " " || $0 == "\t" })
 
-        if trimmed.matchesRegex(#"^[•‣◦]\s+"#) {
+        if trimmed.matchesRegex(bullet) {
             return leadingWhitespace + "- " + trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
         }
 
-        if trimmed.matchesRegex(#"^\*\s+"#) {
+        if trimmed.matchesRegex(asterisk) {
             return leadingWhitespace + "- " + trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
         }
 

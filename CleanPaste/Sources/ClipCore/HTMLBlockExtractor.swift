@@ -11,38 +11,45 @@ public enum HTMLBlockExtractor {
             return NewlineNormalizer.normalize(decodeEntities(in: html))
         }
 
-        var text = html
-
-        text = text.replacingRegex(#"(?is)<script\b[^>]*>.*?</script>"#, with: "")
-        text = text.replacingRegex(#"(?is)<style\b[^>]*>.*?</style>"#, with: "")
-        text = removeHiddenElements(from: text)
+        var text = html.applying(removedElements)
         text = replaceTableRows(in: text, collapseSeparators: collapseTableSeparators)
         text = replaceLists(in: text)
-        text = text.replacingRegex(#"(?i)<\s*br\s*/?\s*>"#, with: "\n")
-        text = text.replacingRegex(#"(?i)<\s*li\b[^>]*>"#, with: "- ")
-        text = text.replacingRegex(#"(?i)</\s*li\s*>"#, with: "\n")
-        text = text.replacingRegex(#"(?i)</\s*(p|div|section|article|header|footer|blockquote|h[1-6])\s*>"#, with: "\n\n")
-        text = text.replacingRegex(#"(?i)</\s*(td|th)\s*>"#, with: "\t")
-        text = text.replacingRegex(#"(?i)</\s*tr\s*>"#, with: "\n")
-        text = text.replacingRegex(#"(?i)</\s*(table|thead|tbody|tfoot|ul|ol)\s*>"#, with: "\n")
-        text = text.replacingRegex(#"(?s)<[^>]+>"#, with: "")
-        text = decodeEntities(in: text)
-
-        return NewlineNormalizer.normalize(text)
+        text = text.applying(blockSeparators)
+        return NewlineNormalizer.normalize(decodeEntities(in: text))
     }
 
-    private static func replaceTableRows(in html: String, collapseSeparators: Bool) -> String {
-        guard
-            let rowRegex = try? NSRegularExpression(pattern: #"(?is)<tr\b[^>]*>(.*?)</tr\s*>"#),
-            let cellRegex = try? NSRegularExpression(pattern: #"(?is)<(td|th)\b[^>]*>(.*?)</\1\s*>"#)
-        else { return html }
+    private static let removedElements = [
+        RegexReplacement(#"(?is)<script\b[^>]*>.*?</script>"#, with: ""),
+        RegexReplacement(#"(?is)<style\b[^>]*>.*?</style>"#, with: ""),
+        RegexReplacement(#"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\shidden(?:\s|=|>))[^>]*>.*?</\1\s*>"#, with: ""),
+        RegexReplacement(#"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\saria-hidden\s*=\s*(?:\"true\"|'true'|true))[^>]*>.*?</\1\s*>"#, with: ""),
+        RegexReplacement(#"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\sstyle\s*=\s*(?:\"[^\"]*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^\"]*\"|'[^']*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^']*'))[^>]*>.*?</\1\s*>"#, with: "")
+    ]
 
-        // Whitespace between table tags is source formatting, not a cell or row break.
-        var output = html.replacingRegex(
+    private static let blockSeparators = [
+        RegexReplacement(#"(?i)<\s*br\s*/?\s*>"#, with: "\n"),
+        RegexReplacement(#"(?i)<\s*li\b[^>]*>"#, with: "- "),
+        RegexReplacement(#"(?i)</\s*li\s*>"#, with: "\n"),
+        RegexReplacement(#"(?i)</\s*(p|div|section|article|header|footer|blockquote|h[1-6])\s*>"#, with: "\n\n"),
+        RegexReplacement(#"(?i)</\s*(td|th)\s*>"#, with: "\t"),
+        RegexReplacement(#"(?i)</\s*tr\s*>"#, with: "\n"),
+        RegexReplacement(#"(?i)</\s*(table|thead|tbody|tfoot|ul|ol)\s*>"#, with: "\n"),
+        RegexReplacement(#"(?s)<[^>]+>"#, with: "")
+    ]
+
+    private static let rowRegex = try! NSRegularExpression(pattern: #"(?is)<tr\b[^>]*>(.*?)</tr\s*>"#)
+    private static let cellRegex = try! NSRegularExpression(pattern: #"(?is)<(td|th)\b[^>]*>(.*?)</\1\s*>"#)
+    // Ignore whitespace between table tags, which comes from source formatting.
+    private static let tableFormatting = [
+        RegexReplacement(
             #"(?is)(</?(?:table|thead|tbody|tfoot|tr|td|th)\b[^>]*>)\s+(?=<(?:table|thead|tbody|tfoot|tr|td|th|/table|/thead|/tbody|/tfoot|/tr|/td|/th)\b)"#,
             with: "$1"
-        )
-        output = output.replacingRegex(#"(?i)</?(thead|tbody|tfoot)\b[^>]*>"#, with: "")
+        ),
+        RegexReplacement(#"(?i)</?(thead|tbody|tfoot)\b[^>]*>"#, with: "")
+    ]
+
+    private static func replaceTableRows(in html: String, collapseSeparators: Bool) -> String {
+        var output = html.applying(tableFormatting)
         let matches = rowRegex.matches(in: output, range: NSRange(output.startIndex..<output.endIndex, in: output))
         for match in matches.reversed() {
             guard let rowRange = Range(match.range, in: output),
@@ -69,32 +76,14 @@ public enum HTMLBlockExtractor {
         return output
     }
 
-    private static func removeHiddenElements(from html: String) -> String {
-        let patterns = [
-            #"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\shidden(?:\s|=|>))[^>]*>.*?</\1\s*>"#,
-            #"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\saria-hidden\s*=\s*(?:\"true\"|'true'|true))[^>]*>.*?</\1\s*>"#,
-            #"(?is)<([a-z][a-z0-9:-]*)\b(?=[^>]*\sstyle\s*=\s*(?:\"[^\"]*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^\"]*\"|'[^']*(?:display\s*:\s*none|visibility\s*:\s*hidden)[^']*'))[^>]*>.*?</\1\s*>"#
-        ]
-
-        var output = html
-        for pattern in patterns {
-            output = output.replacingRegex(pattern, with: "")
-        }
-        return output
-    }
-
     private static let listOpening = try! NSRegularExpression(pattern: #"(?i)<(?:ul|ol)\b"#)
+    private static let listRegex = try! NSRegularExpression(
+        pattern: #"(?is)<(ul|ol)\b([^>]*)>(?:(?!<\s*/?\s*(?:ul|ol)\b).)*?</\1\s*>"#
+    )
+    private static let itemRegex = try! NSRegularExpression(pattern: #"(?is)<li\b[^>]*>(.*?)</li\s*>"#)
+    private static let stripItemTags = RegexReplacement(#"(?is)<[^>]+>"#, with: "")
 
     private static func replaceLists(in html: String) -> String {
-        guard
-            let listRegex = try? NSRegularExpression(
-                pattern: #"(?is)<(ul|ol)\b([^>]*)>(?:(?!<\s*/?\s*(?:ul|ol)\b).)*?</\1\s*>"#
-            ),
-            let itemRegex = try? NSRegularExpression(pattern: #"(?is)<li\b[^>]*>(.*?)</li\s*>"#)
-        else {
-            return html
-        }
-
         var output = html
         var pending: [NSTextCheckingResult] = []
         while true {
@@ -140,7 +129,7 @@ public enum HTMLBlockExtractor {
             let attributes = String(output[attributesRange])
             let start = ordered ? orderedStart(in: attributes) : nil
             let replacement = items.enumerated().map { offset, itemHTML in
-                let itemText = itemHTML.replacingRegex(#"(?is)<[^>]+>"#, with: "")
+                let itemText = stripItemTags.apply(to: itemHTML)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 let number = (start ?? 1) + offset
                 let marker = ordered ? "\(number). " : "- "
@@ -179,12 +168,11 @@ public enum HTMLBlockExtractor {
         return decoded
     }
 
-    private static func decodeNumericEntities(_ text: String, radix: Int) -> String {
-        let pattern = radix == 16 ? #"&#x([0-9A-Fa-f]+);"# : #"&#([0-9]+);"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return text
-        }
+    private static let hexEntity = try! NSRegularExpression(pattern: #"&#x([0-9A-Fa-f]+);"#)
+    private static let decimalEntity = try! NSRegularExpression(pattern: #"&#([0-9]+);"#)
 
+    private static func decodeNumericEntities(_ text: String, radix: Int) -> String {
+        let regex = radix == 16 ? hexEntity : decimalEntity
         var output = ""
         var cursor = text.startIndex
         let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)

@@ -1,26 +1,28 @@
 import Foundation
 
-extension String {
-    func replacingRegex(
-        _ pattern: String,
-        with template: String,
-        options: NSRegularExpression.Options = []
-    ) -> String {
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
-            return self
-        }
+/// A fixed replacement rule. Each static rule compiles its pattern once.
+struct RegexReplacement: Sendable {
+    private let regex: NSRegularExpression
+    private let template: String
 
-        let range = NSRange(startIndex..<endIndex, in: self)
-        return regex.stringByReplacingMatches(in: self, options: [], range: range, withTemplate: template)
+    init(_ pattern: String, with template: String) {
+        regex = try! NSRegularExpression(pattern: pattern)
+        self.template = template
     }
 
-    func matchesRegex(_ pattern: String, options: NSRegularExpression.Options = []) -> Bool {
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
-            return false
-        }
-
-        let range = NSRange(startIndex..<endIndex, in: self)
-        return regex.firstMatch(in: self, options: [], range: range) != nil
+    func apply(to text: String) -> String {
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
     }
 }
 
+extension String {
+    func applying(_ rules: [RegexReplacement]) -> String {
+        rules.reduce(self) { text, rule in rule.apply(to: text) }
+    }
+
+    func matchesRegex(_ regex: NSRegularExpression) -> Bool {
+        let range = NSRange(startIndex..<endIndex, in: self)
+        return regex.firstMatch(in: self, range: range) != nil
+    }
+}
